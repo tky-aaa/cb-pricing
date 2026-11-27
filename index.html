@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CB Pricing Visualization</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="header">
+        <h1>CB Pricing Visualization</h1>
+        <span>REAL CB PRICING — C++ / WASM ENGINE</span>
+      </div>
+
+      <button id="settings-toggle" type="button">
+        Settings
+      </button>
+
+      <aside id="settings-panel" class="closed">
+        <h2>Graph Settings</h2>
+
+        <section>
+          <h3>Axis Scale</h3>
+
+          <label for="stock-axis-scale">
+            Stock Price (S)
+          </label>
+          <input
+            id="stock-axis-scale"
+            type="number"
+            min="0.1"
+            max="10"
+            step="0.1"
+            value="1"
+          />
+
+          <label for="time-axis-scale">
+            Time (t)
+          </label>
+          <input
+            id="time-axis-scale"
+            type="number"
+            min="0.1"
+            max="100"
+            step="0.1"
+            value="20"
+          />
+
+          <label for="price-axis-scale">
+            CB Price (V)
+          </label>
+          <input
+            id="price-axis-scale"
+            type="number"
+            min="0.1"
+            max="10"
+            step="0.1"
+            value="1"
+          />
+        </section>
+
+        <section>
+          <h3>Grid Intervals</h3>
+
+          <label for="stock-grid-interval">
+            Stock Price (S)
+          </label>
+          <input
+            id="stock-grid-interval"
+            type="number"
+            min="0.01"
+            step="1"
+            value="20"
+          />
+
+          <label for="time-grid-interval">
+            Time (t)
+          </label>
+          <input
+            id="time-grid-interval"
+            type="number"
+            min="0.01"
+            step="0.1"
+            value="0.5"
+          />
+
+          <label for="price-grid-interval">
+            CB Price (V)
+          </label>
+          <input
+            id="price-grid-interval"
+            type="number"
+            min="0.01"
+            step="1"
+            value="10"
+          />
+        </section>
+
+        <section>
+          <h3>Grid Visibility</h3>
+
+          <label>
+            <input id="floor-grid-toggle" type="checkbox" checked />
+            Floor Grid (S-t)
+          </label>
+
+          <label>
+            <input id="side-grid-toggle" type="checkbox" checked />
+            Side Grids
+          </label>
+
+          <label>
+            <input id="surface-grid-toggle" type="checkbox" checked />
+            Surface Grid
+          </label>
+        </section>
+
+        <section>
+          <h3>Axes</h3>
+
+          <label>
+            <input id="axes-toggle" type="checkbox" checked />
+            Axes and Tick Labels
+          </label>
+        </section>
+      </aside>
+
+      <div id="graph"></div>
+
+      <div id="info">
+        <div>X: Stock Price (S)</div>
+        <div>Y: Time (t)</div>
+        <div>Z: CB Price (V)</div>
+        <div id="coordinates">S: --　t: --　V: --</div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
