@@ -1,6 +1,5 @@
 #include "cb_pricing.h"
 
-
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -8,6 +7,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -100,7 +100,6 @@ void validateParameters(const Parameters &p) {
   requireFinite(p.sigma, "sigma");
   requireFinite(p.Smin, "Smin");
   requireFinite(p.Smax, "Smax");
-  requireFinite(p.initialStock, "initialStock");
   requireFinite(p.omega, "omega");
   requireFinite(p.tolerance, "tolerance");
 
@@ -134,9 +133,6 @@ void validateParameters(const Parameters &p) {
 
   if (p.Smin <= 0.0 || p.Smax <= p.Smin)
     throw std::invalid_argument("Require 0 < Smin < Smax.");
-
-  if (p.initialStock < p.Smin || p.initialStock > p.Smax)
-    throw std::invalid_argument("initialStock must lie in [Smin, Smax].");
 
   if (p.NS < 2 || p.NT < 1)
     throw std::invalid_argument(
@@ -243,7 +239,6 @@ std::string exerciseRegion(double S, double V, const Parameters &p,
 // 6. Complementarity residual
 // ============================================================
 
-
 // The matrix residual is:
 //
 // R_i = (A V - rhs)_i
@@ -267,15 +262,12 @@ ResidualCheck checkComplementarity(const std::vector<double> &V,
                                    const std::vector<double> &S,
                                    const Parameters &p) {
   ResidualCheck result;
-
   const int N = p.NS;
 
   for (int i = 1; i < N; ++i) {
     const double L = lowerObstacle(S[i], p);
     const double U = upperObstacle(S[i], p);
-
     const double scale = 1.0 + std::max(std::abs(L), std::abs(U));
-
     const double priceTol = p.tolerance * scale;
 
     const double residual =
@@ -285,8 +277,11 @@ ResidualCheck checkComplementarity(const std::vector<double> &V,
 
     // Obstacle interval violation
     const double boundViolation = std::max({0.0, L - V[i], V[i] - U});
+    const double normalizedBoundViolation = boundViolation / scale;
 
-    result.maxViolation = std::max(result.maxViolation, boundViolation / scale);
+    if (normalizedBoundViolation > result.maxViolation) {
+      result.maxViolation = normalizedBoundViolation;
+    }
 
     // Coincident obstacles
     if (std::abs(U - L) <= priceTol) {
@@ -294,28 +289,33 @@ ResidualCheck checkComplementarity(const std::vector<double> &V,
     }
 
     const bool atLower = std::abs(V[i] - L) <= priceTol;
-
     const bool atUpper = std::abs(V[i] - U) <= priceTol;
 
     double violation = 0.0;
+    std::string condition;
 
     if (atLower) {
       // R >= 0
       violation = std::max(0.0, -residual);
+      condition = "Lower obstacle (R >= 0)";
     } else if (atUpper) {
       // R <= 0
       violation = std::max(0.0, residual);
+      condition = "Upper obstacle (R <= 0)";
     } else {
       // Continuation: R = 0
       violation = std::abs(residual);
+      condition = "Continuation (R = 0)";
     }
 
-    result.maxViolation =
-        std::max(result.maxViolation, violation / residualScale);
+    const double normalizedViolation = violation / residualScale;
+
+    if (normalizedViolation > result.maxViolation) {
+      result.maxViolation = normalizedViolation;
+    }
   }
 
   result.valid = result.maxViolation <= p.tolerance;
-
   return result;
 }
 
@@ -324,303 +324,233 @@ ResidualCheck checkComplementarity(const std::vector<double> &V,
 // ============================================================
 
 // ============================================================
-// 8. Linear interpolation
-// ============================================================
-
-double interpolate(double targetS, const std::vector<double> &S,
-                   const std::vector<double> &V) {
-  if (targetS < S.front() || targetS > S.back()) {
-    throw std::out_of_range("Interpolation target is outside the stock grid.");
-  }
-
-  auto it = std::lower_bound(S.begin(), S.end(), targetS);
-
-  if (it == S.begin())
-    return V.front();
-
-  if (it == S.end())
-    return V.back();
-
-  const int right = static_cast<int>(it - S.begin());
-
-  const int left = right - 1;
-
-  const double weight = (targetS - S[left]) / (S[right] - S[left]);
-
-  return (1.0 - weight) * V[left] + weight * V[right];
-}
-
-// ============================================================
-// 9. Main pricing routine
-// ============================================================
-
-
-// ============================================================
-// 9. Pricing engine
+// 8. Pricing engine
 // ============================================================
 
 PricingResult priceConvertibleBond(const Parameters &p) {
-    validateParameters(p);
+  validateParameters(p);
 
-    const int N = p.NS;
-    const int M = p.NT;
+  const int N = p.NS;
+  const int M = p.NT;
 
-    const double dS = (p.Smax - p.Smin) / N;
-    const double dt = p.maturity / M;
+  const double dS = (p.Smax - p.Smin) / N;
+  const double dt = p.maturity / M;
 
-    // Build grids
-    std::vector<double> S(N + 1);
-    std::vector<double> times(M + 1);
+  // Build grids
+  std::vector<double> S(N + 1);
+  std::vector<double> times(M + 1);
 
+  for (int i = 0; i <= N; ++i) {
+    S[i] = p.Smin + i * dS;
+  }
+
+  for (int n = 0; n <= M; ++n) {
+    times[n] = n * dt;
+  }
+
+  // Precompute state-dependent model quantities
+  std::vector<double> lambda(N + 1);
+  std::vector<double> H(N + 1);
+  std::vector<double> L(N + 1);
+  std::vector<double> U(N + 1);
+
+  for (int i = 0; i <= N; ++i) {
+    lambda[i] = defaultIntensity(S[i], p);
+    H[i] = recovery(S[i], p);
+    L[i] = lowerObstacle(S[i], p);
+    U[i] = upperObstacle(S[i], p);
+  }
+
+  // Boundary values
+  const double boundaryLow = lowerBoundary(p);
+  const double boundaryHigh = upperBoundary(p);
+
+  // Terminal condition
+  std::vector<double> Vnext(N + 1);
+
+  for (int i = 0; i <= N; ++i) {
+    Vnext[i] = terminalPayoff(S[i], p);
+  }
+
+  // Surface storage
+  std::vector<std::vector<double>> surface(M + 1,
+                                           std::vector<double>(N + 1, 0.0));
+
+  surface[M] = Vnext;
+
+  // Tridiagonal matrix storage
+  std::vector<double> lower(N + 1, 0.0);
+  std::vector<double> diag(N + 1, 0.0);
+  std::vector<double> upper(N + 1, 0.0);
+  std::vector<double> rhsFull(N + 1, 0.0);
+  std::vector<double> rhsSolve(N + 1, 0.0);
+  std::vector<double> Vwork(N + 1, 0.0);
+
+  // Backward time stepping
+  int maximumIterationsUsed = 0;
+  double worstUpdate = 0.0;
+  double worstResidual = 0.0;
+
+  for (int n = M - 1; n >= 0; --n) {
+    const double t = times[n];
+    const double r = p.r(t);
+    const double q = p.q(t);
+
+    // Build the matrix for this time step
+    for (int i = 1; i < N; ++i) {
+      const double Si = S[i];
+      const double lam = lambda[i];
+      const double drift = (r - q + p.defaultStockJump * lam) * Si;
+      const double diffusion = 0.5 * p.sigma * p.sigma * Si * Si;
+
+      double Am = diffusion / (dS * dS);
+      double Ap = diffusion / (dS * dS);
+      double Adiag = -2.0 * diffusion / (dS * dS) - (r + lam);
+
+      // Monotone one-sided drift discretization
+      if (drift >= 0.0) {
+        Ap += drift / dS;
+        Adiag -= drift / dS;
+      } else {
+        Am += -drift / dS;
+        Adiag += drift / dS;
+      }
+
+      lower[i] = -dt * Am;
+      diag[i] = 1.0 - dt * Adiag;
+      upper[i] = -dt * Ap;
+
+      if (diag[i] <= 0.0 || lower[i] > 0.0 || upper[i] > 0.0) {
+        throw std::runtime_error("Invalid matrix coefficients.");
+      }
+    }
+
+    // Build the right-hand side
+    for (int i = 1; i < N; ++i) {
+      rhsFull[i] = Vnext[i] + dt * lambda[i] * H[i];
+      rhsSolve[i] = rhsFull[i];
+    }
+
+    // Boundary values remain in the PSOR stencil.
+
+    // Initial guess
+    Vwork = Vnext;
+    Vwork[0] = boundaryLow;
+    Vwork[N] = boundaryHigh;
+
+    for (int i = 1; i < N; ++i) {
+      Vwork[i] = std::clamp(Vwork[i], L[i], U[i]);
+    }
+
+    // PSOR iteration
+    bool converged = false;
+    int iterationsUsed = 0;
+    double finalMaxChange = std::numeric_limits<double>::infinity();
+
+    for (int iter = 0; iter < p.maxIterations; ++iter) {
+      double maxChange = 0.0;
+
+      for (int i = 1; i < N; ++i) {
+        const double gsValue =
+            (rhsSolve[i] - lower[i] * Vwork[i - 1] - upper[i] * Vwork[i + 1]) /
+            diag[i];
+
+        const double relaxedValue = Vwork[i] + p.omega * (gsValue - Vwork[i]);
+
+        const double newValue = std::clamp(relaxedValue, L[i], U[i]);
+
+        maxChange = std::max(maxChange, std::abs(newValue - Vwork[i]));
+
+        Vwork[i] = newValue;
+      }
+
+      iterationsUsed = iter + 1;
+      finalMaxChange = maxChange;
+
+      if (maxChange <= p.tolerance) {
+        const ResidualCheck check =
+            checkComplementarity(Vwork, rhsFull, lower, diag, upper, S, p);
+
+        if (check.valid) {
+          converged = true;
+          break;
+        }
+      }
+    }
+
+    maximumIterationsUsed = std::max(maximumIterationsUsed, iterationsUsed);
+
+    worstUpdate = std::max(worstUpdate, finalMaxChange);
+
+    const ResidualCheck finalCheck =
+        checkComplementarity(Vwork, rhsFull, lower, diag, upper, S, p);
+
+    worstResidual = std::max(worstResidual, finalCheck.maxViolation);
+
+    if (!converged || !finalCheck.valid) {
+      std::ostringstream message;
+      message << std::setprecision(17)
+              << "PSOR failed to converge at time index " << n
+              << ". Iterations = " << iterationsUsed
+              << ", update = " << finalMaxChange
+              << ", complementarity violation = " << finalCheck.maxViolation;
+      throw std::runtime_error(message.str());
+    }
+
+    // Store the converged solution
+    Vnext = Vwork;
+    surface[n] = Vnext;
+  }
+
+  // Assemble the result
+  PricingResult pricingResult;
+
+  pricingResult.stocks = std::move(S);
+  pricingResult.times = std::move(times);
+  pricingResult.surface = std::move(surface);
+
+  pricingResult.maximumIterationsUsed = maximumIterationsUsed;
+  pricingResult.worstUpdate = worstUpdate;
+  pricingResult.worstResidual = worstResidual;
+
+  // Classify exercise regions on the C++ side.
+  pricingResult.regions.resize((M + 1) * (N + 1));
+
+  for (int n = 0; n <= M; ++n) {
     for (int i = 0; i <= N; ++i) {
-        S[i] = p.Smin + i * dS;
+      pricingResult.regions[n * (N + 1) + i] =
+          exerciseRegion(pricingResult.stocks[i], pricingResult.surface[n][i],
+                         p, 10.0 * p.tolerance);
     }
+  }
 
-    for (int n = 0; n <= M; ++n) {
-        times[n] = n * dt;
-    }
-
-    // Precompute state-dependent model quantities
-    std::vector<double> lambda(N + 1);
-    std::vector<double> H(N + 1);
-    std::vector<double> L(N + 1);
-    std::vector<double> U(N + 1);
-
-    for (int i = 0; i <= N; ++i) {
-        lambda[i] = defaultIntensity(S[i], p);
-        H[i] = recovery(S[i], p);
-        L[i] = lowerObstacle(S[i], p);
-        U[i] = upperObstacle(S[i], p);
-    }
-
-    // Boundary values
-    const double boundaryLow = lowerBoundary(p);
-    const double boundaryHigh = upperBoundary(p);
-
-    // Terminal condition
-    std::vector<double> Vnext(N + 1);
-
-    for (int i = 0; i <= N; ++i) {
-        Vnext[i] = terminalPayoff(S[i], p);
-    }
-
-    // Surface storage
-    std::vector<std::vector<double>> surface(
-        M + 1, std::vector<double>(N + 1, 0.0)
-    );
-
-    surface[M] = Vnext;
-
-    // Tridiagonal matrix storage
-    std::vector<double> lower(N + 1, 0.0);
-    std::vector<double> diag(N + 1, 0.0);
-    std::vector<double> upper(N + 1, 0.0);
-    std::vector<double> rhsFull(N + 1, 0.0);
-    std::vector<double> rhsSolve(N + 1, 0.0);
-    std::vector<double> Vwork(N + 1, 0.0);
-
-    // Backward time stepping
-    int maximumIterationsUsed = 0;
-    double worstUpdate = 0.0;
-    double worstResidual = 0.0;
-
-    for (int n = M - 1; n >= 0; --n) {
-        const double t = times[n];
-        const double r = p.r(t);
-        const double q = p.q(t);
-
-        // Build the matrix for this time step
-        for (int i = 1; i < N; ++i) {
-            const double Si = S[i];
-            const double lam = lambda[i];
-            const double drift =
-                (r - q + p.defaultStockJump * lam) * Si;
-            const double diffusion =
-                0.5 * p.sigma * p.sigma * Si * Si;
-
-            double Am = diffusion / (dS * dS);
-            double Ap = diffusion / (dS * dS);
-            double Adiag =
-                -2.0 * diffusion / (dS * dS) - (r + lam);
-
-            // Monotone one-sided drift discretization
-            if (drift >= 0.0) {
-                Ap += drift / dS;
-                Adiag -= drift / dS;
-            } else {
-                Am += -drift / dS;
-                Adiag += drift / dS;
-            }
-
-            lower[i] = -dt * Am;
-            diag[i] = 1.0 - dt * Adiag;
-            upper[i] = -dt * Ap;
-
-            if (diag[i] <= 0.0 || lower[i] > 0.0 || upper[i] > 0.0) {
-                throw std::runtime_error("Invalid matrix coefficients.");
-            }
-        }
-
-        // Build the right-hand side
-        for (int i = 1; i < N; ++i) {
-            rhsFull[i] = Vnext[i] + dt * lambda[i] * H[i];
-            rhsSolve[i] = rhsFull[i];
-        }
-
-        // Move known boundary values to the RHS
-        rhsSolve[1] -= lower[1] * boundaryLow;
-        rhsSolve[N - 1] -= upper[N - 1] * boundaryHigh;
-
-        // Initial guess
-        Vwork = Vnext;
-        Vwork[0] = boundaryLow;
-        Vwork[N] = boundaryHigh;
-
-        for (int i = 1; i < N; ++i) {
-            Vwork[i] = std::clamp(Vwork[i], L[i], U[i]);
-        }
-
-        // PSOR iteration
-        bool converged = false;
-        int iterationsUsed = 0;
-        double finalMaxChange =
-            std::numeric_limits<double>::infinity();
-
-        for (int iter = 0; iter < p.maxIterations; ++iter) {
-            double maxChange = 0.0;
-
-            for (int i = 1; i < N; ++i) {
-                const double gsValue =
-                    (rhsSolve[i]
-                     - lower[i] * Vwork[i - 1]
-                     - upper[i] * Vwork[i + 1]) / diag[i];
-
-                const double relaxedValue =
-                    Vwork[i] + p.omega * (gsValue - Vwork[i]);
-
-                const double newValue =
-                    std::clamp(relaxedValue, L[i], U[i]);
-
-                maxChange =
-                    std::max(maxChange, std::abs(newValue - Vwork[i]));
-
-                Vwork[i] = newValue;
-            }
-
-            iterationsUsed = iter + 1;
-            finalMaxChange = maxChange;
-
-            if (maxChange <= p.tolerance) {
-                const ResidualCheck check =
-                    checkComplementarity(
-                        Vwork, rhsFull, lower, diag, upper, S, p
-                    );
-
-                if (check.valid) {
-                    converged = true;
-                    break;
-                }
-            }
-        }
-
-        maximumIterationsUsed =
-            std::max(maximumIterationsUsed, iterationsUsed);
-
-        worstUpdate = std::max(worstUpdate, finalMaxChange);
-
-        const ResidualCheck finalCheck =
-            checkComplementarity(
-                Vwork, rhsFull, lower, diag, upper, S, p
-            );
-
-        worstResidual =
-            std::max(worstResidual, finalCheck.maxViolation);
-
-        if (!converged || !finalCheck.valid) {
-            throw std::runtime_error(
-                "PSOR failed to converge at time index "
-                + std::to_string(n)
-                + ". Iterations = " + std::to_string(iterationsUsed)
-                + ", update = " + std::to_string(finalMaxChange)
-                + ", complementarity violation = "
-                + std::to_string(finalCheck.maxViolation)
-            );
-        }
-
-        // Store the converged solution
-        Vnext = Vwork;
-        surface[n] = Vnext;
-    }
-
-    // Assemble the result
-    PricingResult pricingResult;
-
-    pricingResult.stocks = std::move(S);
-    pricingResult.times = std::move(times);
-    pricingResult.surface = std::move(surface);
-
-    pricingResult.initialPrice =
-        interpolate(
-            p.initialStock,
-            pricingResult.stocks,
-            pricingResult.surface[0]
-        );
-
-    pricingResult.maximumIterationsUsed = maximumIterationsUsed;
-    pricingResult.worstUpdate = worstUpdate;
-    pricingResult.worstResidual = worstResidual;
-
-    // Classify exercise regions on the C++ side.
-    pricingResult.regions.resize(
-        (M + 1) * (N + 1)
-    );
-
-    for (int n = 0; n <= M; ++n) {
-        for (int i = 0; i <= N; ++i) {
-            pricingResult.regions[n * (N + 1) + i] =
-                exerciseRegion(
-                    pricingResult.stocks[i],
-                    pricingResult.surface[n][i],
-                    p,
-                    10.0 * p.tolerance
-                );
-        }
-    }
-
-    return pricingResult;
+  return pricingResult;
 }
 
 // ============================================================
 // 10. CSV export
 // ============================================================
 
-void exportSurface(
-    const PricingResult &result,
-    const Parameters &p
-) {
-    std::ofstream file(p.outputFile);
+void exportSurface(const PricingResult &result, const Parameters &p) {
+  std::ofstream file(p.outputFile);
 
-    if (!file) {
-        throw std::runtime_error("Could not open output CSV file.");
+  if (!file) {
+    throw std::runtime_error("Could not open output CSV file.");
+  }
+
+  file << std::setprecision(15);
+  file << "time,stock,price,region\n";
+
+  for (int n = 0; n <= p.NT; ++n) {
+    for (int i = 0; i <= p.NS; ++i) {
+      const int index = n * (p.NS + 1) + i;
+
+      file << result.times[n] << "," << result.stocks[i] << ","
+           << result.surface[n][i] << "," << result.regions[index] << "\n";
     }
+  }
 
-    file << std::setprecision(15);
-    file << "time,stock,price,region\n";
-
-    for (int n = 0; n <= p.NT; ++n) {
-        for (int i = 0; i <= p.NS; ++i) {
-            const int index = n * (p.NS + 1) + i;
-
-            file << result.times[n] << ","
-                 << result.stocks[i] << ","
-                 << result.surface[n][i] << ","
-                 << result.regions[index] << "\n";
-        }
-    }
-
-    if (!file) {
-        throw std::runtime_error(
-            "An error occurred while writing the CSV file."
-        );
-    }
+  if (!file) {
+    throw std::runtime_error("An error occurred while writing the CSV file.");
+  }
 }

@@ -1,44 +1,6 @@
 {
   "lockfile_version": "1",
   "packages": {
-    "emscripten@6.0.9": {
-      "last_modified": "2026-11-22T18:15:35Z",
-      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#emscripten",
-      "source": "devbox-search",
-      "version": "6.0.9",
-      "systems": {
-        "aarch64-darwin": {
-          "outputs": [
-            {
-              "name": "out",
-              "path": "/nix/store/p05a2m97h3q0wd3nz4hkswhhma54qwi7-emscripten-6.0.9",
-              "default": true
-            }
-          ],
-          "store_path": "/nix/store/p05a2m97h3q0wd3nz4hkswhhma54qwi7-emscripten-6.0.9"
-        },
-        "aarch64-linux": {
-          "outputs": [
-            {
-              "name": "out",
-              "path": "/nix/store/wcm9350h4cbm61z9l3ski6gn48alz093-emscripten-6.0.9",
-              "default": true
-            }
-          ],
-          "store_path": "/nix/store/wcm9350h4cbm61z9l3ski6gn48alz093-emscripten-6.0.9"
-        },
-        "x86_64-linux": {
-          "outputs": [
-            {
-              "name": "out",
-              "path": "/nix/store/fafjdisqkgfbr2y4q1z7jfy10nxfg2xw-emscripten-6.0.9",
-              "default": true
-            }
-          ],
-          "store_path": "/nix/store/fafjdisqkgfbr2y4q1z7jfy10nxfg2xw-emscripten-6.0.9"
-        }
-      }
-    },
     "git@latest": {
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#git",
@@ -96,6 +58,9 @@
           "store_path": "/nix/store/i2m3w4ly2w6grrmk1j59rb7zp09bssia-git-2.56.0"
         }
       }
+    },
+    "github:NixOS/nixpkgs/c27cdad491a991b11ed731760aa2ef8db0cb0410#emscripten": {
+      "resolved": "github:NixOS/nixpkgs/c27cdad491a991b11ed731760aa2ef8db0cb0410#emscripten"
     },
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
       "last_modified": "2026-11-22T18:15:35Z",

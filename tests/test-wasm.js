@@ -1,4 +1,4 @@
-import createCBPricingModule from '../public/cb_engine.js';
+import createCBPricingModule from '/cb_engine.js';
 
 const Module = await createCBPricingModule();
 
@@ -21,7 +21,6 @@ const parameters = {
 
     Smin: 0.01,
     Smax: 300.0,
-    initialStock: 50.0,
 
     NS: 400,
     NT: 400,
@@ -33,7 +32,6 @@ const parameters = {
 
 const result = Module.priceConvertibleBond(parameters);
 
-console.log('Initial price:', result.initialPrice);
 console.log('Maximum PSOR iterations:', result.maximumIterationsUsed);
 console.log('Worst update:', result.worstUpdate);
 console.log('Worst residual:', result.worstResidual);

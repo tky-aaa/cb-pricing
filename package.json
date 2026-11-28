@@ -4,10 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "npm run build:wasm && vite build",
+    "preview": "vite preview",
+    "build:wasm": "em++ engine/cb_engine.cpp engine/wasm_interface.cpp -std=c++17 -O3 --bind -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createCBPricingModule -s ENVIRONMENT=web -o public/cb_engine.js",
+    "build:native": "clang++ engine/cb_engine.cpp engine/cb_pricing.cpp -std=c++17 -O3 -o cb_pricing"
   },
   "keywords": [],
   "author": "",

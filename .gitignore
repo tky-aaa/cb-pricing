@@ -7,14 +7,19 @@ dist/
 # Native executable
 cb_pricing
 
-# Generated pricing data
-cb_price_surface*.csv
 
 # Backup files
 *.bak
 
-# Temporary WASM test page
-test-wasm.html
-
 # OS files
 .DS_Store
+
+# Generated pricing data
+outputs/*.csv
+
+# Local development files
+.cache/
+compile_commands.json
+
+# Devbox local environment
+.devbox/

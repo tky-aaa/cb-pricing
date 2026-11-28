@@ -1,12 +1,11 @@
-#include "cb_pricing.h"
-
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 
-#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#include "cb_pricing.h"
 
 using emscripten::val;
 
@@ -29,7 +28,6 @@ struct WasmParameters {
 
     double Smin;
     double Smax;
-    double initialStock;
 
     int NS;
     int NT;
@@ -39,7 +37,7 @@ struct WasmParameters {
     double tolerance;
 };
 
-int regionCode(const std::string &region) {
+int regionCode(const std::string& region) {
     if (region == "Put") return 0;
     if (region == "Call") return 1;
     if (region == "Conversion") return 2;
@@ -50,23 +48,19 @@ int regionCode(const std::string &region) {
     throw std::runtime_error("Unknown exercise region: " + region);
 }
 
-val copyFloat64Array(const std::vector<double> &values) {
-    val view = val(
-        emscripten::typed_memory_view(values.size(), values.data())
-    );
+val copyFloat64Array(const std::vector<double>& values) {
+    val view = val(emscripten::typed_memory_view(values.size(), values.data()));
 
     return val::global("Float64Array").new_(view);
 }
 
-val copyInt32Array(const std::vector<int> &values) {
-    val view = val(
-        emscripten::typed_memory_view(values.size(), values.data())
-    );
+val copyInt32Array(const std::vector<int>& values) {
+    val view = val(emscripten::typed_memory_view(values.size(), values.data()));
 
     return val::global("Int32Array").new_(view);
 }
 
-val priceConvertibleBondWasm(const WasmParameters &input) {
+val priceConvertibleBondWasm(const WasmParameters& input) {
     Parameters p;
 
     p.maturity = input.maturity;
@@ -86,17 +80,12 @@ val priceConvertibleBondWasm(const WasmParameters &input) {
     const double riskFreeRate = input.riskFreeRate;
     const double dividendYield = input.dividendYield;
 
-    p.r = [riskFreeRate](double) {
-        return riskFreeRate;
-    };
+    p.r = [riskFreeRate](double) { return riskFreeRate; };
 
-    p.q = [dividendYield](double) {
-        return dividendYield;
-    };
+    p.q = [dividendYield](double) { return dividendYield; };
 
     p.Smin = input.Smin;
     p.Smax = input.Smax;
-    p.initialStock = input.initialStock;
 
     p.NS = input.NS;
     p.NT = input.NT;
@@ -108,23 +97,16 @@ val priceConvertibleBondWasm(const WasmParameters &input) {
     const PricingResult result = priceConvertibleBond(p);
 
     std::vector<double> prices;
-    prices.reserve(
-        static_cast<std::size_t>(p.NT + 1) *
-        static_cast<std::size_t>(p.NS + 1)
-    );
+    prices.reserve(static_cast<std::size_t>(p.NT + 1) * static_cast<std::size_t>(p.NS + 1));
 
-    for (const auto &timeSlice : result.surface) {
-        prices.insert(
-            prices.end(),
-            timeSlice.begin(),
-            timeSlice.end()
-        );
+    for (const auto& timeSlice : result.surface) {
+        prices.insert(prices.end(), timeSlice.begin(), timeSlice.end());
     }
 
     std::vector<int> regions;
     regions.reserve(result.regions.size());
 
-    for (const std::string &region : result.regions) {
+    for (const std::string& region : result.regions) {
         regions.push_back(regionCode(region));
     }
 
@@ -135,7 +117,6 @@ val priceConvertibleBondWasm(const WasmParameters &input) {
     output.set("prices", copyFloat64Array(prices));
     output.set("regions", copyInt32Array(regions));
 
-    output.set("initialPrice", result.initialPrice);
     output.set("maximumIterationsUsed", result.maximumIterationsUsed);
     output.set("worstUpdate", result.worstUpdate);
     output.set("worstResidual", result.worstResidual);
@@ -163,15 +144,11 @@ EMSCRIPTEN_BINDINGS(cb_pricing_module) {
         .field("dividendYield", &WasmParameters::dividendYield)
         .field("Smin", &WasmParameters::Smin)
         .field("Smax", &WasmParameters::Smax)
-        .field("initialStock", &WasmParameters::initialStock)
         .field("NS", &WasmParameters::NS)
         .field("NT", &WasmParameters::NT)
         .field("omega", &WasmParameters::omega)
         .field("maxIterations", &WasmParameters::maxIterations)
         .field("tolerance", &WasmParameters::tolerance);
 
-    emscripten::function(
-        "priceConvertibleBond",
-        &priceConvertibleBondWasm
-    );
+    emscripten::function("priceConvertibleBond", &priceConvertibleBondWasm);
 }

@@ -1,11 +1,10 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import createCBPricingModule from '../public/cb_engine.js';
 import './style.css';
 
 async function main() {
   const container = document.querySelector('#graph');
   const coordinateDisplay = document.querySelector('#coordinates');
+  const calculationStatus = document.querySelector('#calculation-status');
   const settingsToggle = document.querySelector('#settings-toggle');
   const settingsPanel = document.querySelector('#settings-panel');
 
@@ -14,41 +13,70 @@ async function main() {
     settingsPanel.classList.toggle('closed');
   });
 
+  // Pricing parameters panel
+  const pricingToggle = document.querySelector('#pricing-toggle');
+  const pricingPanel = document.querySelector('#pricing-panel');
+
+  pricingToggle.addEventListener('click', () => {
+    pricingPanel.classList.toggle('closed');
+  });
+
+  // Update derived numerical grid steps
+  const updateGridSteps = () => {
+    const Smin = Number(document.querySelector('#s-min').value);
+    const Smax = Number(document.querySelector('#s-max').value);
+    const NS = Number(document.querySelector('#ns').value);
+    const maturity = Number(document.querySelector('#maturity').value);
+    const NT = Number(document.querySelector('#nt').value);
+
+    document.querySelector('#delta-s').textContent =
+      Number.isFinite(Smin) && Number.isFinite(Smax) &&
+        Number.isFinite(NS) && NS > 0
+        ? ((Smax - Smin) / NS).toPrecision(8)
+        : '--';
+
+    document.querySelector('#delta-t').textContent =
+      Number.isFinite(maturity) && Number.isFinite(NT) && NT > 0
+        ? (maturity / NT).toPrecision(8)
+        : '--';
+  };
+
+  ['#s-min', '#s-max', '#ns', '#maturity', '#nt'].forEach((selector) => {
+    document.querySelector(selector).addEventListener('input', updateGridSteps);
+  });
+
+  updateGridSteps();
+
   // Initialize WebAssembly module
   const Module = await createCBPricingModule();
 
-  const parameters = {
-    maturity: 5.0,
-    face: 100.0,
-    conversionRatio: 1.0,
-    putPrice: 100.0,
-    callPrice: 105.0,
+  const readPricingParameters = () => ({
+    maturity: Number(document.querySelector('#maturity').value),
+    face: Number(document.querySelector('#face').value),
+    conversionRatio: Number(document.querySelector('#conversion-ratio').value),
+    putPrice: Number(document.querySelector('#put-price').value),
+    callPrice: Number(document.querySelector('#call-price').value),
+    recoveryRate: Number(document.querySelector('#recovery-rate').value),
+    defaultStockJump: Number(document.querySelector('#default-stock-jump').value),
+    theta: Number(document.querySelector('#theta').value),
+    c: Number(document.querySelector('#c').value),
+    b: Number(document.querySelector('#b').value),
+    sigma: Number(document.querySelector('#sigma').value),
+    riskFreeRate: Number(document.querySelector('#risk-free-rate').value),
+    dividendYield: Number(document.querySelector('#dividend-yield').value),
+    Smin: Number(document.querySelector('#s-min').value),
+    Smax: Number(document.querySelector('#s-max').value),
+    NS: Number(document.querySelector('#ns').value),
+    NT: Number(document.querySelector('#nt').value),
+    omega: Number(document.querySelector('#omega').value),
+    maxIterations: Number(document.querySelector('#max-iterations').value),
+    tolerance: Number(document.querySelector('#tolerance').value)
+  });
 
-    recoveryRate: 0.40,
-    defaultStockJump: 0.20,
-    theta: 0.02,
-    c: 0.15,
-    b: 1.0,
+  let parameters = readPricingParameters();
+  let result = Module.priceConvertibleBond(parameters);
 
-    sigma: 0.25,
-    riskFreeRate: 0.03,
-    dividendYield: 0.01,
-
-    Smin: 0.01,
-    Smax: 300.0,
-    initialStock: 50.0,
-
-    NS: 400,
-    NT: 400,
-
-    omega: 1.25,
-    maxIterations: 10000,
-    tolerance: 1.0e-10
-  };
-
-  const result = Module.priceConvertibleBond(parameters);
-
-  const {
+  let {
     stocks,
     times,
     prices,
@@ -66,15 +94,16 @@ async function main() {
     throw new Error('Invalid pricing result dimensions.');
   }
 
-  console.log('Initial CB price:', result.initialPrice);
   console.log('Maximum PSOR iterations:', result.maximumIterationsUsed);
   console.log('Worst update:', result.worstUpdate);
   console.log('Worst residual:', result.worstResidual);
 
-  const stockMin = stocks[0];
-  const stockMax = stocks[NS];
-  const timeMin = times[0];
-  const timeMax = times[NT];
+  calculationStatus.textContent = 'Calculation completed.';
+
+  let stockMin = stocks[0];
+  let stockMax = stocks[NS];
+  let timeMin = times[0];
+  let timeMax = times[NT];
 
   let minPrice = Infinity;
   let maxPrice = -Infinity;
@@ -83,6 +112,12 @@ async function main() {
     if (prices[i] < minPrice) minPrice = prices[i];
     if (prices[i] > maxPrice) maxPrice = prices[i];
   }
+
+  // Load Three.js dynamically
+  const THREE = await import('three');
+  const { OrbitControls } = await import(
+    'three/addons/controls/OrbitControls.js'
+  );
 
   // Scene
   const scene = new THREE.Scene();
@@ -142,64 +177,67 @@ async function main() {
     5: new THREE.Color(0xf4a261)  // Conversion/Boundary
   };
 
-  // Build price surface
-  const vertexCount = (NS + 1) * (NT + 1);
-  const vertices = new Float32Array(vertexCount * 3);
-  const colors = new Float32Array(vertexCount * 3);
+  // Build price surface geometry
+  function buildSurfaceGeometry(stocks, times, prices, regions, NS, NT) {
+    const vertexCount = (NS + 1) * (NT + 1);
+    const vertices = new Float32Array(vertexCount * 3);
+    const colors = new Float32Array(vertexCount * 3);
 
-  for (let j = 0; j <= NT; j++) {
-    for (let i = 0; i <= NS; i++) {
-      const index = j * (NS + 1) + i;
-      const vertexIndex = index * 3;
+    for (let j = 0; j <= NT; j++) {
+      for (let i = 0; i <= NS; i++) {
+        const index = j * (NS + 1) + i;
+        const vertexIndex = index * 3;
 
-      vertices[vertexIndex] = stocks[i];
-      vertices[vertexIndex + 1] = times[j];
-      vertices[vertexIndex + 2] = prices[index];
+        vertices[vertexIndex] = stocks[i];
+        vertices[vertexIndex + 1] = times[j];
+        vertices[vertexIndex + 2] = prices[index];
 
-      const color = regionColors[regions[index]];
+        const color = regionColors[regions[index]];
+        if (!color) {
+          throw new Error(`Unknown exercise region code: ${regions[index]}`);
+        }
 
-      if (!color) {
-        throw new Error(`Unknown exercise region code: ${regions[index]}`);
+        colors[vertexIndex] = color.r;
+        colors[vertexIndex + 1] = color.g;
+        colors[vertexIndex + 2] = color.b;
       }
-
-      colors[vertexIndex] = color.r;
-      colors[vertexIndex + 1] = color.g;
-      colors[vertexIndex + 2] = color.b;
     }
+
+    const indices = new Uint32Array(NS * NT * 6);
+    let indexOffset = 0;
+
+    for (let j = 0; j < NT; j++) {
+      for (let i = 0; i < NS; i++) {
+        const a = j * (NS + 1) + i;
+        const b = a + NS + 1;
+
+        indices[indexOffset++] = a;
+        indices[indexOffset++] = b;
+        indices[indexOffset++] = a + 1;
+        indices[indexOffset++] = b;
+        indices[indexOffset++] = b + 1;
+        indices[indexOffset++] = a + 1;
+      }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(vertices, 3)
+    );
+    geometry.setAttribute(
+      'color',
+      new THREE.BufferAttribute(colors, 3)
+    );
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.computeVertexNormals();
+
+    return geometry;
   }
 
-  const indices = new Uint32Array(NS * NT * 6);
-  let indexOffset = 0;
-
-  for (let j = 0; j < NT; j++) {
-    for (let i = 0; i < NS; i++) {
-      const a = j * (NS + 1) + i;
-      const b = a + NS + 1;
-
-      indices[indexOffset++] = a;
-      indices[indexOffset++] = b;
-      indices[indexOffset++] = a + 1;
-
-      indices[indexOffset++] = b;
-      indices[indexOffset++] = b + 1;
-      indices[indexOffset++] = a + 1;
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-
-  geometry.setAttribute(
-    'position',
-    new THREE.BufferAttribute(vertices, 3)
+  const geometry = buildSurfaceGeometry(
+    stocks, times, prices, regions, NS, NT
   );
-
-  geometry.setAttribute(
-    'color',
-    new THREE.BufferAttribute(colors, 3)
-  );
-
-  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-  geometry.computeVertexNormals();
 
   const surface = new THREE.Mesh(
     geometry,
@@ -590,11 +628,38 @@ async function main() {
     );
   }
 
+  // Dispose and clear all objects in a group
+  function disposeGroup(group) {
+    group.traverse((object) => {
+      if (object.geometry) {
+        object.geometry.dispose();
+      }
+
+      if (object.material) {
+        const materials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+
+        for (const material of materials) {
+          for (const value of Object.values(material)) {
+            if (value && value.isTexture) {
+              value.dispose();
+            }
+          }
+          material.dispose();
+        }
+      }
+    });
+
+    group.clear();
+  }
+
+
   // Rebuild grid and axes after settings change
   function rebuildGuides() {
-    gridGroup.clear();
-    axesGroup.clear();
-    labelGroup.clear();
+    disposeGroup(gridGroup);
+    disposeGroup(axesGroup);
+    disposeGroup(labelGroup);
 
     const zMax = Math.max(
       settings.priceInterval,
@@ -685,6 +750,126 @@ async function main() {
   bindCheckbox('axes-toggle', 'axesVisible');
 
   rebuildGuides();
+
+  // Recalculate pricing with current input parameters
+  const calculateButton = document.querySelector('#calculate-button');
+
+  calculateButton.addEventListener('click', () => {
+    calculateButton.disabled = true;
+    calculationStatus.textContent = 'Calculating...';
+
+    try {
+      // Validate all pricing inputs
+      const inputs = document.querySelectorAll(
+        '#pricing-panel input[type="number"]'
+      );
+
+      for (const input of inputs) {
+        if (!input.checkValidity() || input.value.trim() === '') {
+          input.reportValidity();
+          throw new Error(`Invalid input: ${input.id}`);
+        }
+      }
+
+      const nextParameters = readPricingParameters();
+
+      // Recalculate the pricing surface
+      const nextResult = Module.priceConvertibleBond(nextParameters);
+
+      const {
+        stocks: nextStocks,
+        times: nextTimes,
+        prices: nextPrices,
+        regions: nextRegions,
+        NS: nextNS,
+        NT: nextNT
+      } = nextResult;
+
+      // Validate result dimensions
+      if (
+        nextStocks.length !== nextNS + 1 ||
+        nextTimes.length !== nextNT + 1 ||
+        nextPrices.length !== (nextNS + 1) * (nextNT + 1) ||
+        nextRegions.length !== nextPrices.length
+      ) {
+        throw new Error('Invalid pricing result dimensions.');
+      }
+
+      // Calculate new price range
+      let nextMinPrice = Infinity;
+      let nextMaxPrice = -Infinity;
+
+      for (const price of nextPrices) {
+        if (!Number.isFinite(price)) {
+          throw new Error('Pricing result contains a non-finite value.');
+        }
+
+        if (price < nextMinPrice) nextMinPrice = price;
+        if (price > nextMaxPrice) nextMaxPrice = price;
+      }
+
+      // Build new geometry before replacing the existing surface
+      const nextGeometry = buildSurfaceGeometry(
+        nextStocks,
+        nextTimes,
+        nextPrices,
+        nextRegions,
+        nextNS,
+        nextNT
+      );
+
+      // Replace the surface geometry
+      surface.geometry.dispose();
+      surface.geometry = nextGeometry;
+
+      // Update pricing data
+      result = nextResult;
+      parameters = nextParameters;
+
+      stocks = nextStocks;
+      times = nextTimes;
+      prices = nextPrices;
+      regions = nextRegions;
+      NS = nextNS;
+      NT = nextNT;
+
+      // Update coordinate and price ranges
+      stockMin = stocks[0];
+      stockMax = stocks[NS];
+      timeMin = times[0];
+      timeMax = times[NT];
+      minPrice = nextMinPrice;
+      maxPrice = nextMaxPrice;
+
+      // Rebuild grid, axes, and labels
+      rebuildGuides();
+
+      // Update derived grid-step displays
+      updateGridSteps();
+
+      // Report calculation results
+      console.log('Maximum PSOR iterations:', result.maximumIterationsUsed);
+      console.log('Worst update:', result.worstUpdate);
+      console.log('Worst residual:', result.worstResidual);
+
+      calculationStatus.textContent = 'Calculation completed.';
+
+    } catch (error) {
+      console.error('Pricing calculation failed:', error);
+
+      const errorMessage =
+        error?.message || String(error) || 'Unknown error';
+
+      calculationStatus.textContent =
+        `Calculation failed: ${errorMessage}`;
+
+    } finally {
+      calculateButton.disabled = false;
+    }
+  });
+
+
+
 
   // Mouse coordinates on the price surface
   const raycaster = new THREE.Raycaster();
