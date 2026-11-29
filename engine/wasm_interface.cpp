@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "cb_pricing.h"
+#include "pricing.h"
 
 using emscripten::val;
 

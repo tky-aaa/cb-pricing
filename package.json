@@ -7,8 +7,11 @@
     "dev": "vite",
     "build": "npm run build:wasm && vite build",
     "preview": "vite preview",
-    "build:wasm": "em++ engine/cb_engine.cpp engine/wasm_interface.cpp -std=c++17 -O3 --bind -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createCBPricingModule -s ENVIRONMENT=web -o public/cb_engine.js",
-    "build:native": "clang++ engine/cb_engine.cpp engine/cb_pricing.cpp -std=c++17 -O3 -o cb_pricing"
+    "build:wasm": "em++ engine/model.cpp engine/validation.cpp engine/diagnostics.cpp engine/solver.cpp engine/export.cpp engine/wasm_interface.cpp -std=c++17 -O3 --bind -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createCBPricingModule -s ENVIRONMENT=web -o public/cb_engine.js",
+    "build:native": "clang++ engine/model.cpp engine/validation.cpp engine/diagnostics.cpp engine/solver.cpp engine/export.cpp engine/cli.cpp -std=c++17 -O3 -o cb_pricing",
+    "build:wasm:test": "em++ engine/model.cpp engine/validation.cpp engine/diagnostics.cpp engine/solver.cpp engine/export.cpp engine/wasm_interface.cpp -std=c++17 -O3 --bind -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createCBPricingModule -s ENVIRONMENT=node -o tests/wasm/cb_engine.js",
+    "build:native:test:reference": "clang++ tests/wasm/native_reference.cpp engine/model.cpp engine/validation.cpp engine/diagnostics.cpp engine/solver.cpp -std=c++17 -O2 -o tests/wasm/native_reference && ./tests/wasm/native_reference > tests/wasm/native_reference.json",
+    "test:wasm": "npm run build:wasm:test && npm run build:native:test:reference && node --test tests/wasm/test_wasm.js"
   },
   "keywords": [],
   "author": "",
