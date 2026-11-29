@@ -1,4 +1,3 @@
-
 export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
     let { stocks, times, prices, NS, NT } = result;
 
@@ -30,7 +29,7 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
         floorVisible: true,
         sideVisible: true,
         surfaceVisible: true,
-        axesVisible: true
+        axesVisible: true,
     };
 
     function getPrice(i, j) {
@@ -39,18 +38,14 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
 
     function nearestStockIndex(S) {
         return THREE.MathUtils.clamp(
-            Math.round((S - stockMin) / (stockMax - stockMin) * NS),
+            Math.round(((S - stockMin) / (stockMax - stockMin)) * NS),
             0,
-            NS
+            NS,
         );
     }
 
     function nearestTimeIndex(t) {
-        return THREE.MathUtils.clamp(
-            Math.round((t - timeMin) / (timeMax - timeMin) * NT),
-            0,
-            NT
-        );
+        return THREE.MathUtils.clamp(Math.round(((t - timeMin) / (timeMax - timeMin)) * NT), 0, NT);
     }
 
     function createLine(points, color, opacity = 1) {
@@ -61,7 +56,7 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
             color,
             transparent: opacity < 1,
             opacity,
-            depthWrite: false
+            depthWrite: false,
         });
 
         gridGroup.add(new THREE.Line(geometry, material));
@@ -72,27 +67,24 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
 
         const geometry = new THREE.BufferGeometry();
 
-        geometry.setAttribute(
-            'position',
-            new THREE.Float32BufferAttribute(positions, 3)
-        );
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
 
         const material = new THREE.LineBasicMaterial({
             color,
             transparent: opacity < 1,
             opacity,
-            depthWrite: false
+            depthWrite: false,
         });
 
         gridGroup.add(new THREE.LineSegments(geometry, material));
     }
 
     function createTextSprite(text, options = {}) {
-        const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
 
         const fontSize = options.fontSize ?? 48;
-        const color = options.color ?? '#374151';
+        const color = options.color ?? "#374151";
 
         context.font = `600 ${fontSize}px sans-serif`;
 
@@ -104,8 +96,8 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
 
         context.font = `600 ${fontSize}px sans-serif`;
         context.fillStyle = color;
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
+        context.textAlign = "center";
+        context.textBaseline = "middle";
         context.fillText(text, canvas.width / 2, canvas.height / 2);
 
         const texture = new THREE.CanvasTexture(canvas);
@@ -114,17 +106,13 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
         const material = new THREE.SpriteMaterial({
             map: texture,
             transparent: true,
-            depthTest: false
+            depthTest: false,
         });
 
         const sprite = new THREE.Sprite(material);
 
         const scale = options.scale ?? 0.12;
-        sprite.scale.set(
-            canvas.width * scale,
-            canvas.height * scale,
-            1
-        );
+        sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
 
         sprite.renderOrder = 10;
 
@@ -137,7 +125,7 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
         sprite.position.set(
             position[0] * axisScale.stock,
             position[1] * axisScale.time,
-            position[2] * axisScale.price
+            position[2] * axisScale.price,
         );
 
         labelGroup.add(sprite);
@@ -161,7 +149,7 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
             values.push(value);
 
             if (values.length > 1000) {
-                throw new Error('Too many grid lines. Increase the grid interval.');
+                throw new Error("Too many grid lines. Increase the grid interval.");
             }
         }
 
@@ -175,19 +163,11 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
     function buildFloorGrid() {
         const positions = [];
 
-        for (const S of generateTicks(
-            stockMin,
-            stockMax,
-            settings.stockInterval
-        )) {
+        for (const S of generateTicks(stockMin, stockMax, settings.stockInterval)) {
             positions.push(S, timeMin, 0, S, timeMax, 0);
         }
 
-        for (const t of generateTicks(
-            timeMin,
-            timeMax,
-            settings.timeInterval
-        )) {
+        for (const t of generateTicks(timeMin, timeMax, settings.timeInterval)) {
             positions.push(stockMin, t, 0, stockMax, t, 0);
         }
 
@@ -197,23 +177,11 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
     function buildSideGrids(zMax) {
         const positions = [];
 
-        const stockTicks = generateTicks(
-            stockMin,
-            stockMax,
-            settings.stockInterval
-        );
+        const stockTicks = generateTicks(stockMin, stockMax, settings.stockInterval);
 
-        const timeTicks = generateTicks(
-            timeMin,
-            timeMax,
-            settings.timeInterval
-        );
+        const timeTicks = generateTicks(timeMin, timeMax, settings.timeInterval);
 
-        const priceTicks = generateTicks(
-            0,
-            zMax,
-            settings.priceInterval
-        );
+        const priceTicks = generateTicks(0, zMax, settings.priceInterval);
 
         // S-V plane at t = timeMin
         for (const S of stockTicks) {
@@ -240,44 +208,24 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
         const lift = Math.max(0.05, (maxPrice - minPrice) * 0.001);
 
         // Curves in the S direction, at fixed time values
-        for (const t of generateTicks(
-            timeMin,
-            timeMax,
-            settings.timeInterval
-        )) {
+        for (const t of generateTicks(timeMin, timeMax, settings.timeInterval)) {
             const j = nearestTimeIndex(t);
             const points = [];
 
             for (let i = 0; i <= NS; i++) {
-                points.push(
-                    new THREE.Vector3(
-                        stocks[i],
-                        times[j],
-                        getPrice(i, j) + lift
-                    )
-                );
+                points.push(new THREE.Vector3(stocks[i], times[j], getPrice(i, j) + lift));
             }
 
             createLine(points, 0x263238, 0.8);
         }
 
         // Curves in the t direction, at fixed stock values
-        for (const S of generateTicks(
-            stockMin,
-            stockMax,
-            settings.stockInterval
-        )) {
+        for (const S of generateTicks(stockMin, stockMax, settings.stockInterval)) {
             const i = nearestStockIndex(S);
             const points = [];
 
             for (let j = 0; j <= NT; j++) {
-                points.push(
-                    new THREE.Vector3(
-                        stocks[i],
-                        times[j],
-                        getPrice(i, j) + lift
-                    )
-                );
+                points.push(new THREE.Vector3(stocks[i], times[j], getPrice(i, j) + lift));
             }
 
             createLine(points, 0x263238, 0.8);
@@ -289,113 +237,71 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
         const tickColor = 0x4b5563;
 
         const axisPositions = [
-            stockMin, timeMin, 0, stockMax, timeMin, 0,
-            stockMin, timeMin, 0, stockMin, timeMax, 0,
-            stockMin, timeMin, 0, stockMin, timeMin, zMax
+            stockMin,
+            timeMin,
+            0,
+            stockMax,
+            timeMin,
+            0,
+            stockMin,
+            timeMin,
+            0,
+            stockMin,
+            timeMax,
+            0,
+            stockMin,
+            timeMin,
+            0,
+            stockMin,
+            timeMin,
+            zMax,
         ];
 
         const axisGeometry = new THREE.BufferGeometry();
 
-        axisGeometry.setAttribute(
-            'position',
-            new THREE.Float32BufferAttribute(axisPositions, 3)
-        );
+        axisGeometry.setAttribute("position", new THREE.Float32BufferAttribute(axisPositions, 3));
 
         axesGroup.add(
-            new THREE.LineSegments(
-                axisGeometry,
-                new THREE.LineBasicMaterial({ color: axisColor })
-            )
+            new THREE.LineSegments(axisGeometry, new THREE.LineBasicMaterial({ color: axisColor })),
         );
 
         const tickPositions = [];
 
         // S-axis ticks and labels
-        for (const S of generateTicks(
-            stockMin,
-            stockMax,
-            settings.stockInterval
-        )) {
-            tickPositions.push(
-                S, timeMin, 0,
-                S, timeMin - 0.06, 0
-            );
+        for (const S of generateTicks(stockMin, stockMax, settings.stockInterval)) {
+            tickPositions.push(S, timeMin, 0, S, timeMin - 0.06, 0);
 
-            addLabel(
-                formatTick(S),
-                [S, timeMin - 0.18, -2],
-                { fontSize: 38, scale: 0.10 }
-            );
+            addLabel(formatTick(S), [S, timeMin - 0.18, -2], { fontSize: 38, scale: 0.1 });
         }
 
         // t-axis ticks and labels
-        for (const t of generateTicks(
-            timeMin,
-            timeMax,
-            settings.timeInterval
-        )) {
-            tickPositions.push(
-                stockMin, t, 0,
-                stockMin - 3, t, 0
-            );
+        for (const t of generateTicks(timeMin, timeMax, settings.timeInterval)) {
+            tickPositions.push(stockMin, t, 0, stockMin - 3, t, 0);
 
-            addLabel(
-                formatTick(t),
-                [stockMin - 9, t, -2],
-                { fontSize: 38, scale: 0.10 }
-            );
+            addLabel(formatTick(t), [stockMin - 9, t, -2], { fontSize: 38, scale: 0.1 });
         }
 
         // V-axis ticks and labels
-        for (const V of generateTicks(
-            0,
-            zMax,
-            settings.priceInterval
-        )) {
-            tickPositions.push(
-                stockMin, timeMin, V,
-                stockMin - 3, timeMin, V
-            );
+        for (const V of generateTicks(0, zMax, settings.priceInterval)) {
+            tickPositions.push(stockMin, timeMin, V, stockMin - 3, timeMin, V);
 
-            addLabel(
-                formatTick(V),
-                [stockMin - 10, timeMin, V],
-                { fontSize: 38, scale: 0.10 }
-            );
+            addLabel(formatTick(V), [stockMin - 10, timeMin, V], { fontSize: 38, scale: 0.1 });
         }
 
         const tickGeometry = new THREE.BufferGeometry();
 
-        tickGeometry.setAttribute(
-            'position',
-            new THREE.Float32BufferAttribute(tickPositions, 3)
-        );
+        tickGeometry.setAttribute("position", new THREE.Float32BufferAttribute(tickPositions, 3));
 
         axesGroup.add(
-            new THREE.LineSegments(
-                tickGeometry,
-                new THREE.LineBasicMaterial({ color: tickColor })
-            )
+            new THREE.LineSegments(tickGeometry, new THREE.LineBasicMaterial({ color: tickColor })),
         );
 
         // Axis symbols
-        addLabel(
-            'S',
-            [stockMax + 12, timeMin - 0.12, 0],
-            { fontSize: 64, scale: 0.16 }
-        );
+        addLabel("S", [stockMax + 12, timeMin - 0.12, 0], { fontSize: 64, scale: 0.16 });
 
-        addLabel(
-            't',
-            [stockMin - 8, timeMax + 0.25, 0],
-            { fontSize: 64, scale: 0.16 }
-        );
+        addLabel("t", [stockMin - 8, timeMax + 0.25, 0], { fontSize: 64, scale: 0.16 });
 
-        addLabel(
-            'V',
-            [stockMin - 10, timeMin, zMax + 12],
-            { fontSize: 64, scale: 0.16 }
-        );
+        addLabel("V", [stockMin - 10, timeMin, zMax + 12], { fontSize: 64, scale: 0.16 });
     }
 
     function disposeGroup(group) {
@@ -431,7 +337,7 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
 
         const zMax = Math.max(
             settings.priceInterval,
-            Math.ceil(maxPrice / settings.priceInterval) * settings.priceInterval
+            Math.ceil(maxPrice / settings.priceInterval) * settings.priceInterval,
         );
 
         if (settings.floorVisible) {
@@ -454,7 +360,7 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
     function bindNumberInput(id, settingName) {
         const input = document.querySelector(`#${id}`);
 
-        input.addEventListener('change', () => {
+        input.addEventListener("change", () => {
             const value = Number(input.value);
 
             if (!Number.isFinite(value) || value <= 0) {
@@ -467,14 +373,14 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
         });
     }
 
-    bindNumberInput('stock-grid-interval', 'stockInterval');
-    bindNumberInput('time-grid-interval', 'timeInterval');
-    bindNumberInput('price-grid-interval', 'priceInterval');
+    bindNumberInput("stock-grid-interval", "stockInterval");
+    bindNumberInput("time-grid-interval", "timeInterval");
+    bindNumberInput("price-grid-interval", "priceInterval");
 
     function bindAxisScaleInput(id, axisName) {
         const input = document.querySelector(`#${id}`);
 
-        input.addEventListener('change', () => {
+        input.addEventListener("change", () => {
             const value = Number(input.value);
             const min = Number(input.min);
             const max = Number(input.max);
@@ -486,33 +392,29 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
 
             axisScale[axisName] = value;
 
-            plotGroup.scale.set(
-                axisScale.stock,
-                axisScale.time,
-                axisScale.price
-            );
+            plotGroup.scale.set(axisScale.stock, axisScale.time, axisScale.price);
 
             rebuild();
         });
     }
 
-    bindAxisScaleInput('stock-axis-scale', 'stock');
-    bindAxisScaleInput('time-axis-scale', 'time');
-    bindAxisScaleInput('price-axis-scale', 'price');
+    bindAxisScaleInput("stock-axis-scale", "stock");
+    bindAxisScaleInput("time-axis-scale", "time");
+    bindAxisScaleInput("price-axis-scale", "price");
 
     function bindCheckbox(id, settingName) {
         const input = document.querySelector(`#${id}`);
 
-        input.addEventListener('change', () => {
+        input.addEventListener("change", () => {
             settings[settingName] = input.checked;
             rebuild();
         });
     }
 
-    bindCheckbox('floor-grid-toggle', 'floorVisible');
-    bindCheckbox('side-grid-toggle', 'sideVisible');
-    bindCheckbox('surface-grid-toggle', 'surfaceVisible');
-    bindCheckbox('axes-toggle', 'axesVisible');
+    bindCheckbox("floor-grid-toggle", "floorVisible");
+    bindCheckbox("side-grid-toggle", "sideVisible");
+    bindCheckbox("surface-grid-toggle", "surfaceVisible");
+    bindCheckbox("axes-toggle", "axesVisible");
 
     rebuild();
 
@@ -537,6 +439,6 @@ export function initializeGuides(THREE, scene, plotGroup, axisScale, result) {
 
     return {
         rebuild,
-        updateResult
+        updateResult,
     };
 }

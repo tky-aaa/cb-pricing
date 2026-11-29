@@ -1,193 +1,239 @@
 <!doctype html>
 <html lang="ja">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>CB Pricing Visualization</title>
+    </head>
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CB Pricing Visualization</title>
-</head>
+    <body>
+        <div id="app">
+            <div id="header">
+                <h1>CB Pricing Visualization</h1>
+                <span>REAL CB PRICING — C++ / WASM ENGINE</span>
+            </div>
 
-<body>
-  <div id="app">
-    <div id="header">
-      <h1>CB Pricing Visualization</h1>
-      <span>REAL CB PRICING — C++ / WASM ENGINE</span>
-    </div>
+            <button id="pricing-toggle" type="button">Pricing Parameters</button>
 
-    <button id="pricing-toggle" type="button">
-      Pricing Parameters
-    </button>
+            <aside id="pricing-panel" class="closed">
+                <h2>Pricing Parameters</h2>
 
-    <aside id="pricing-panel" class="closed">
-      <h2>Pricing Parameters</h2>
+                <section>
+                    <h3>Contract</h3>
 
-      <section>
-        <h3>Contract</h3>
+                    <label for="maturity">Maturity (T)</label>
+                    <input id="maturity" type="number" min="0.000001" step="any" value="10" />
 
-        <label for="maturity">Maturity (T)</label>
-        <input id="maturity" type="number" min="0.000001" step="any" value="5" />
+                    <label for="face">Face Value (F)</label>
+                    <input id="face" type="number" min="0.000001" step="any" value="100" />
 
-        <label for="face">Face Value (F)</label>
-        <input id="face" type="number" min="0.000001" step="any" value="100" />
+                    <label for="conversion-ratio">Conversion Ratio (κ)</label>
+                    <input id="conversion-ratio" type="number" min="0" step="any" value="1" />
 
-        <label for="conversion-ratio">Conversion Ratio (κ)</label>
-        <input id="conversion-ratio" type="number" min="0" step="any" value="1" />
+                    <label for="put-price">Put Price (B_P)</label>
+                    <input id="put-price" type="number" min="0" step="any" value="90" />
 
-        <label for="put-price">Put Price (B_P)</label>
-        <input id="put-price" type="number" min="0" step="any" value="100" />
+                    <label for="call-price">Call Price (B_C)</label>
+                    <input id="call-price" type="number" min="0" step="any" value="110" />
+                </section>
 
-        <label for="call-price">Call Price (B_C)</label>
-        <input id="call-price" type="number" min="0" step="any" value="105" />
-      </section>
+                <section>
+                    <h3>Market</h3>
 
-      <section>
-        <h3>Market</h3>
+                    <label for="sigma">Volatility (σ)</label>
+                    <input id="sigma" type="number" min="0.000001" step="any" value="0.10" />
 
-        <label for="sigma">Volatility (σ)</label>
-        <input id="sigma" type="number" min="0.000001" step="any" value="0.25" />
+                    <label for="risk-free-rate">Risk-free Rate (r)</label>
+                    <input id="risk-free-rate" type="number" step="any" value="0.03" />
 
-        <label for="risk-free-rate">Risk-free Rate (r)</label>
-        <input id="risk-free-rate" type="number" step="any" value="0.03" />
+                    <label for="dividend-yield">Dividend Yield (q)</label>
+                    <input id="dividend-yield" type="number" step="any" value="0.01" />
+                </section>
 
-        <label for="dividend-yield">Dividend Yield (q)</label>
-        <input id="dividend-yield" type="number" step="any" value="0.01" />
-      </section>
+                <section>
+                    <h3>Default Model</h3>
 
-      <section>
-        <h3>Default Model</h3>
+                    <label for="recovery-rate">Recovery Rate (R)</label>
+                    <input
+                        id="recovery-rate"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="any"
+                        value="0.40"
+                    />
 
-        <label for="recovery-rate">Recovery Rate (R)</label>
-        <input id="recovery-rate" type="number" min="0" max="1" step="any" value="0.40" />
+                    <label for="default-stock-jump">Default Stock Jump (η)</label>
+                    <input
+                        id="default-stock-jump"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="any"
+                        value="0.20"
+                    />
 
-        <label for="default-stock-jump">Default Stock Jump (η)</label>
-        <input id="default-stock-jump" type="number" min="0" max="1" step="any" value="0.20" />
+                    <label>Default Intensity</label>
+                    <div class="formula">p(S) = θ + c / S<sup>b</sup></div>
 
-        <label>Default Intensity</label>
-        <div class="formula">p(S) = θ + c / S<sup>b</sup></div>
+                    <label for="theta">θ</label>
+                    <input id="theta" type="number" min="0" step="any" value="0.02" />
 
-        <label for="theta">θ</label>
-        <input id="theta" type="number" min="0" step="any" value="0.02" />
+                    <label for="c">c</label>
+                    <input id="c" type="number" min="0.000001" step="any" value="0.15" />
 
-        <label for="c">c</label>
-        <input id="c" type="number" min="0.000001" step="any" value="0.15" />
+                    <label for="b">b</label>
+                    <input id="b" type="number" min="0.000001" step="any" value="1" />
+                </section>
 
-        <label for="b">b</label>
-        <input id="b" type="number" min="0.000001" step="any" value="1" />
-      </section>
+                <section>
+                    <h3>Numerical Parameters</h3>
 
-      <section>
-        <h3>Numerical Parameters</h3>
+                    <label for="s-min">Minimum Stock Price (Smin)</label>
+                    <input id="s-min" type="number" min="0.000001" step="any" value="0.01" />
 
-        <label for="s-min">Minimum Stock Price (Smin)</label>
-        <input id="s-min" type="number" min="0.000001" step="any" value="0.01" />
+                    <label for="s-max">Maximum Stock Price (Smax)</label>
+                    <input id="s-max" type="number" min="0.000001" step="any" value="300" />
 
-        <label for="s-max">Maximum Stock Price (Smax)</label>
-        <input id="s-max" type="number" min="0.000001" step="any" value="300" />
+                    <label for="ns">Stock Grid Points (NS)</label>
+                    <input id="ns" type="number" min="2" step="1" value="400" />
 
-        <label for="ns">Stock Grid Points (NS)</label>
-        <input id="ns" type="number" min="2" step="1" value="400" />
+                    <label for="nt">Time Grid Points (NT)</label>
+                    <input id="nt" type="number" min="1" step="1" value="400" />
 
-        <label for="nt">Time Grid Points (NT)</label>
-        <input id="nt" type="number" min="1" step="1" value="400" />
+                    <label>Derived Stock Step (ΔS)</label>
+                    <output id="delta-s">0.749975</output>
 
-        <label>Derived Stock Step (ΔS)</label>
-        <output id="delta-s">0.749975</output>
+                    <label>Derived Time Step (ΔT)</label>
+                    <output id="delta-t">0.0125</output>
 
-        <label>Derived Time Step (ΔT)</label>
-        <output id="delta-t">0.0125</output>
+                    <label for="omega">PSOR Relaxation (ω)</label>
+                    <input
+                        id="omega"
+                        type="number"
+                        min="0.000001"
+                        max="1.999999"
+                        step="any"
+                        value="1.25"
+                    />
 
-        <label for="omega">PSOR Relaxation (ω)</label>
-        <input id="omega" type="number" min="0.000001" max="1.999999" step="any" value="1.25" />
+                    <label for="max-iterations">Maximum PSOR Iterations</label>
+                    <input id="max-iterations" type="number" min="1" step="1" value="10000" />
 
-        <label for="max-iterations">Maximum PSOR Iterations</label>
-        <input id="max-iterations" type="number" min="1" step="1" value="10000" />
+                    <label for="tolerance">PSOR Tolerance</label>
+                    <input
+                        id="tolerance"
+                        type="number"
+                        min="0.000000000001"
+                        step="any"
+                        value="0.0000000001"
+                    />
+                </section>
 
-        <label for="tolerance">PSOR Tolerance</label>
-        <input id="tolerance" type="number" min="0.000000000001" step="any" value="0.0000000001" />
-      </section>
+                <button id="calculate-button" type="button">Calculate</button>
 
-      <button id="calculate-button" type="button">
-        Calculate
-      </button>
+                <button id="export-csv-button" type="button">Export CSV</button>
 
-      <div id="calculation-status" role="status">
-        Current pricing result
-      </div>
-    </aside>
+                <div id="calculation-status" role="status">Current pricing result</div>
+            </aside>
 
-    <button id="settings-toggle" type="button">
-      Settings
-    </button>
+            <button id="settings-toggle" type="button">Settings</button>
 
-    <aside id="settings-panel" class="closed">
-      <h2>Graph Settings</h2>
+            <aside id="settings-panel" class="closed">
+                <h2>Graph Settings</h2>
 
-      <section>
-        <h3>Axis Scale</h3>
+                <section>
+                    <h3>Axis Scale</h3>
 
-        <label for="stock-axis-scale">Stock Price (S)</label>
-        <input id="stock-axis-scale" type="number" min="0.1" max="10" step="0.1" value="1" />
+                    <label for="stock-axis-scale">Stock Price (S)</label>
+                    <input
+                        id="stock-axis-scale"
+                        type="number"
+                        min="0.1"
+                        max="10"
+                        step="0.1"
+                        value="1"
+                    />
 
-        <label for="time-axis-scale">Time (t)</label>
-        <input id="time-axis-scale" type="number" min="0.1" max="100" step="0.1" value="20" />
+                    <label for="time-axis-scale">Time (t)</label>
+                    <input
+                        id="time-axis-scale"
+                        type="number"
+                        min="0.1"
+                        max="100"
+                        step="0.1"
+                        value="20"
+                    />
 
-        <label for="price-axis-scale">CB Price (V)</label>
-        <input id="price-axis-scale" type="number" min="0.1" max="10" step="0.1" value="1" />
-      </section>
+                    <label for="price-axis-scale">CB Price (V)</label>
+                    <input
+                        id="price-axis-scale"
+                        type="number"
+                        min="0.1"
+                        max="10"
+                        step="0.1"
+                        value="1"
+                    />
+                </section>
 
-      <section>
-        <h3>Grid Intervals</h3>
+                <section>
+                    <h3>Grid Intervals</h3>
 
-        <label for="stock-grid-interval">Stock Price (S)</label>
-        <input id="stock-grid-interval" type="number" min="0.01" step="1" value="20" />
+                    <label for="stock-grid-interval">Stock Price (S)</label>
+                    <input id="stock-grid-interval" type="number" min="0.01" step="1" value="20" />
 
-        <label for="time-grid-interval">Time (t)</label>
-        <input id="time-grid-interval" type="number" min="0.01" step="0.1" value="0.5" />
+                    <label for="time-grid-interval">Time (t)</label>
+                    <input
+                        id="time-grid-interval"
+                        type="number"
+                        min="0.01"
+                        step="0.1"
+                        value="0.5"
+                    />
 
-        <label for="price-grid-interval">CB Price (V)</label>
-        <input id="price-grid-interval" type="number" min="0.01" step="1" value="10" />
-      </section>
+                    <label for="price-grid-interval">CB Price (V)</label>
+                    <input id="price-grid-interval" type="number" min="0.01" step="1" value="10" />
+                </section>
 
-      <section>
-        <h3>Grid Visibility</h3>
+                <section>
+                    <h3>Grid Visibility</h3>
 
-        <label>
-          <input id="floor-grid-toggle" type="checkbox" checked />
-          Floor Grid (S-t)
-        </label>
+                    <label>
+                        <input id="floor-grid-toggle" type="checkbox" checked />
+                        Floor Grid (S-t)
+                    </label>
 
-        <label>
-          <input id="side-grid-toggle" type="checkbox" checked />
-          Side Grids
-        </label>
+                    <label>
+                        <input id="side-grid-toggle" type="checkbox" checked />
+                        Side Grids
+                    </label>
 
-        <label>
-          <input id="surface-grid-toggle" type="checkbox" checked />
-          Surface Grid
-        </label>
-      </section>
+                    <label>
+                        <input id="surface-grid-toggle" type="checkbox" checked />
+                        Surface Grid
+                    </label>
+                </section>
 
-      <section>
-        <h3>Axes</h3>
+                <section>
+                    <h3>Axes</h3>
 
-        <label>
-          <input id="axes-toggle" type="checkbox" checked />
-          Axes and Tick Labels
-        </label>
-      </section>
-    </aside>
+                    <label>
+                        <input id="axes-toggle" type="checkbox" checked />
+                        Axes and Tick Labels
+                    </label>
+                </section>
+            </aside>
 
-    <div id="graph"></div>
+            <div id="graph"></div>
 
-    <div id="info">
-      <div>X: Stock Price (S)</div>
-      <div>Y: Time (t)</div>
-      <div>Z: CB Price (V)</div>
-      <div id="coordinates">S: --　t: --　V: --</div>
-    </div>
-  </div>
+            <div id="info">
+                <div>X: Stock Price (S)</div>
+                <div>Y: Time (t)</div>
+                <div>Z: CB Price (V)</div>
+                <div id="coordinates">S: -- t: -- V: --</div>
+            </div>
+        </div>
 
-  <script type="module" src="/src/main.js"></script>
-</body>
-
+        <script type="module" src="/src/main.js"></script>
+    </body>
 </html>

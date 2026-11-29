@@ -1,5 +1,4 @@
-
-import createCBPricingModule from '../../public/cb_engine.js';
+import createCBPricingModule from "../../public/cb_engine.js";
 
 // Initialize the WebAssembly module
 export async function initializePricingModule() {
@@ -10,14 +9,7 @@ export async function initializePricingModule() {
 export function calculateConvertibleBond(Module, parameters) {
     const result = Module.priceConvertibleBond(parameters);
 
-    const {
-        stocks,
-        times,
-        prices,
-        regions,
-        NS,
-        NT
-    } = result;
+    const { stocks, times, prices, regions, NS, NT } = result;
 
     if (
         stocks.length !== NS + 1 ||
@@ -25,7 +17,7 @@ export function calculateConvertibleBond(Module, parameters) {
         prices.length !== (NS + 1) * (NT + 1) ||
         regions.length !== prices.length
     ) {
-        throw new Error('Invalid pricing result dimensions.');
+        throw new Error("Invalid pricing result dimensions.");
     }
 
     return result;

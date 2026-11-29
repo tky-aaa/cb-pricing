@@ -1,9 +1,4 @@
-export function initializeAnimation(
-    scene,
-    camera,
-    renderer,
-    controls
-) {
+export function initializeAnimation(scene, camera, renderer, controls) {
     // Animation loop
     function animate() {
         requestAnimationFrame(animate);
@@ -14,7 +9,7 @@ export function initializeAnimation(
     animate();
 
     // Resize handling
-    window.addEventListener('resize', () => {
+    window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);

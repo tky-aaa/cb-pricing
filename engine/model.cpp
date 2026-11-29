@@ -5,10 +5,7 @@
 
 #include "pricing.h"
 
-// ============================================================
 // Model functions
-// ============================================================
-
 double lowerObstacle(double S, const Parameters& p) {
     return std::max(p.putPrice, p.conversionRatio * S);
 }
@@ -35,19 +32,18 @@ double terminalPayoff(double S, const Parameters& p) {
     return std::max(p.face, p.conversionRatio * S);
 }
 
-// ============================================================
 // Boundary conditions
-// ============================================================
 
-// Lower boundary assumption:
-//
-// For c > 0, use the projected recovery value as an
-// asymptotic boundary approximation:
-//
-// V(Smin,t) = clamp(H(Smin), L(Smin), U(Smin)).
-//
-// This is an explicit numerical/modeling assumption.
-// It is not claimed to be a universally valid theorem.
+/*
+Lower boundary assumption:
+
+For c > 0, use the projected recovery value as an asymptotic boundary approximation:
+V(Smin,t) = clamp(H(Smin), L(Smin), U(Smin)).
+
+This is an explicit numerical/modeling assumption.
+It is not claimed to be a universally valid theorem.
+*/
+
 double lowerBoundary(const Parameters& p) {
     if (p.c <= 0.0) {
         throw std::invalid_argument("The current lower-boundary assumption requires c > 0.");
@@ -59,7 +55,9 @@ double lowerBoundary(const Parameters& p) {
 }
 
 // Upper boundary:
-//
-// If L(Smax) = U(Smax) = kappa*Smax,
-// the price is fixed at this common obstacle value.
+
+/*
+If L(Smax) = U(Smax) = kappa*Smax,
+the price is fixed at this common obstacle value.
+*/
 double upperBoundary(const Parameters& p) { return p.conversionRatio * p.Smax; }

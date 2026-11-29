@@ -4,10 +4,7 @@
 
 #include "pricing.h"
 
-// ============================================================
 // CSV export
-// ============================================================
-
 void exportSurface(const PricingResult& result, const Parameters& p) {
     std::ofstream file(p.outputFile);
 

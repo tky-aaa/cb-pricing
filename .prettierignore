@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.devbox/
+
+# Emscripten generated files
+public/cb_engine.js
+public/cb_engine.wasm
+tests/wasm/cb_engine.js
+tests/wasm/cb_engine.wasm
+
+# Native build artifacts
+cb_pricing
+tests/native/test_runner
+tests/wasm/native_reference
+tests/wasm/native_reference.json
+
+# Generated data
+outputs/
+Outputs/

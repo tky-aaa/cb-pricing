@@ -1,10 +1,7 @@
-
 export async function initializeScene(container) {
     // Load Three.js dynamically
-    const THREE = await import('three');
-    const { OrbitControls } = await import(
-        'three/addons/controls/OrbitControls.js'
-    );
+    const THREE = await import("three");
+    const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
 
     // Scene
     const scene = new THREE.Scene();
@@ -12,16 +9,16 @@ export async function initializeScene(container) {
 
     // Axis scaling
     const axisScale = {
-        stock: Number(document.querySelector('#stock-axis-scale').value),
-        time: Number(document.querySelector('#time-axis-scale').value),
-        price: Number(document.querySelector('#price-axis-scale').value)
+        stock: Number(document.querySelector("#stock-axis-scale").value),
+        time: Number(document.querySelector("#time-axis-scale").value),
+        price: Number(document.querySelector("#price-axis-scale").value),
     };
 
     const camera = new THREE.PerspectiveCamera(
         45,
         window.innerWidth / window.innerHeight,
         0.1,
-        3000
+        3000,
     );
 
     // X = Stock Price, Y = Time, Z = CB Price
@@ -30,12 +27,10 @@ export async function initializeScene(container) {
     const initialViewTarget = new THREE.Vector3(
         150 * axisScale.stock,
         2.5 * axisScale.time,
-        110 * axisScale.price
+        110 * axisScale.price,
     );
 
-    camera.position.copy(initialViewTarget).add(
-        new THREE.Vector3(240, -470, 150)
-    );
+    camera.position.copy(initialViewTarget).add(new THREE.Vector3(240, -470, 150));
     camera.lookAt(initialViewTarget);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -61,6 +56,6 @@ export async function initializeScene(container) {
         camera,
         renderer,
         controls,
-        axisScale
+        axisScale,
     };
 }

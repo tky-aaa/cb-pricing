@@ -5,10 +5,7 @@
 
 #include "pricing.h"
 
-// ============================================================
-// 5. Exercise-region classification
-// ============================================================
-
+// Exercise-region classification
 std::string exerciseRegion(double S, double V, const Parameters& p, double priceTolerance) {
     const double L = lowerObstacle(S, p);
     const double U = upperObstacle(S, p);
@@ -38,25 +35,7 @@ std::string exerciseRegion(double S, double V, const Parameters& p, double price
     return "Continuation";
 }
 
-// ============================================================
-// 6. Complementarity residual
-// ============================================================
-
-// The matrix residual is:
-//
-// R_i = (A V - rhs)_i
-//
-// With the backward Euler discretization used here,
-// R_i corresponds to -dt times the discrete pricing operator.
-//
-// Therefore:
-//
-// Lower obstacle: R_i >= 0
-// Continuation: R_i = 0
-// Upper obstacle: R_i <= 0
-//
-// At coincident obstacles, no residual sign condition is imposed.
-
+// Complementarity residual
 ResidualCheck checkComplementarity(const std::vector<double>& V, const std::vector<double>& rhs,
                                    const std::vector<double>& lower,
                                    const std::vector<double>& diag,
