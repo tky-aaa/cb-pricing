@@ -11,7 +11,7 @@
 - $r_t$: Risk-free interest rate process
 - $q_t$: Equity dividend yield process
 - $\sigma$: Stock price volatility (constant)
-- $\eta$: Stock price decline rate upon default $(0\leq\eta\leq1)$ 
+- $\eta$: Stock price decline rate upon default $(0\leq\eta\leq1)$
 - $\kappa$: Number of shares received upon conversion
 
 
@@ -107,7 +107,7 @@
     $$
 
     means that the issuer exercises the call right.
-    
+
     Therefore,
     $$
     \boxed{
@@ -155,7 +155,7 @@
     $$
     0\leq R\leq1
     \tag{1.9}
-    $$ 
+    $$
 
     Since multiple assumptions are possible for $X$, such as the face value or the value of the bond component of the CB immediately before default, no specific assumption is made at this stage. Note that the second term of $H(S_{\tau-})$ is the value obtained by multiplying the stock price immediately after default $(1-\eta)S_{\tau-}$ by $\kappa$. Since this model assumes that the conversion right becomes void upon default, this term is interpreted not as the payoff from exercising the conversion right, but as a contractually specified recovery amount linked to the stock price.
 
@@ -1669,7 +1669,11 @@ $$
 }
 $$
 
-holds. $\square$
+holds.
+$$
+\tag*{$\square$}
+$$
+
 
 ## 3.5 Upper Obstacle Contact Region
 
@@ -1784,7 +1788,11 @@ $$
 \mathcal F_t[V](S_t,t)\ge0
 $$
 
-holds. $\square$
+holds.
+$$
+\tag*{$\square$}
+$$
+
 
 ## 3.6 Region Where the Upper and Lower Price Bounds Coincide
 
