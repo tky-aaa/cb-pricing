@@ -30,3 +30,6 @@ tests/wasm/cb_engine.js
 tests/wasm/cb_engine.wasm
 tests/wasm/native_reference
 tests/wasm/native_reference.json
+
+# secret
+.env
