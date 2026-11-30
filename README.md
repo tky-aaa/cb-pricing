@@ -66,11 +66,76 @@ $$
 
 where $R$ is the recovery rate and $X$ is the contractual recovery reference amount.
 
-### Numerical Method
+## Mathematical Formulation
 
-The pricing conditions are discretized using a fully implicit finite difference scheme. The resulting double-obstacle problem is solved using the Projected Successive Over-Relaxation (PSOR) method.
+The model combines stochastic stock price dynamics with stock-dependent default risk. Under the risk-neutral measure, the convertible bond valuation is formulated as a double-obstacle problem.
 
-For the full mathematical formulation and derivations, see the [model documentation](https://tky-aaa.github.io/cb-pricing/docs/en/all.html).
+
+### Stock Price Dynamics
+
+$$
+\begin{aligned}
+S_{t\wedge\tau}
+={}&S_0
++\int_0^{t\wedge\tau}\mu_u S_{u-}\,du\\
+&+\int_0^{t\wedge\tau}\sigma S_{u-}\,dW_u^{\mathbb Q}\\
+&-\eta\int_0^{t\wedge\tau}S_{u-}\,dN_u.
+\end{aligned}
+$$
+
+### Default Intensity
+
+$$
+p_t=\theta+\frac{c}{S_{t-}^{b}},
+\qquad \theta,c\geq0,\quad b>0.
+$$
+
+### Pricing Operator
+
+$$
+\begin{aligned}
+\mathcal F_t[V](S_{t-},t)
+:={}&
+\frac{\partial V}{\partial t}
++\frac12\sigma^2S_{t-}^2
+\frac{\partial^2V}{\partial S^2}\\
+&+(r_t-q_t+\eta p_t)S_{t-}
+\frac{\partial V}{\partial S}\\
+&-(r_t+p_t)V
++p_tH(S_{t-}).
+\end{aligned}
+$$
+
+### Double-Obstacle Pricing Conditions
+
+In the region where the lower and upper obstacles differ, the pricing conditions are given by the double-obstacle problem:
+$$
+\boxed{
+\begin{cases}
+\mathcal F_t[V]=0,
+& L(S_t)<V(S_t,t)<U(S_t),\\[4pt]
+\mathcal F_t[V]\leq0,
+& V(S_t,t)=L(S_t)<U(S_t),\\[4pt]
+\mathcal F_t[V]\geq0,
+& L(S_t)<V(S_t,t)=U(S_t).
+\end{cases}
+}
+$$
+
+When the two obstacles coincide, the bond price is constrained to their common value:
+$$
+\boxed{
+V(S_t,t)=L(S_t)=U(S_t).
+}
+$$
+
+### Numerical Solution
+
+The double-obstacle pricing problem is discretized using a fully implicit finite difference scheme. The resulting discrete problem is solved using the Projected Successive Over-Relaxation (PSOR) method.
+
+For the full model assumptions, derivations, and numerical implementation, see the [model documentation](https://tky-aaa.github.io/cb-pricing/docs/en/all.html).
+
+
 
 ## Web Application
 
