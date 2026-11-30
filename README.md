@@ -35,7 +35,7 @@ L(S)=\max(B_P,\kappa S),
 U(S)=\max(B_C,\kappa S),
 $$
 
-where $B_P$ and $B_C$ denote the put and call prices, respectively, and \(\kappa\) is the conversion ratio.
+where $B_P$ and $B_C$ denote the put and call prices, respectively, and $\kappa$ is the conversion ratio.
 
 ### Stock-Dependent Default Risk
 
