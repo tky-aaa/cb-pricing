@@ -94,10 +94,10 @@ $$
 
 $$
 \begin{aligned}
-\mathcal F_t[V](S_{t-},t)
+\mathcal F_t[V] (S_{t-},t)
 :={}&
 \frac{\partial V}{\partial t}
-+\frac12\sigma^2S_{t-}^2
++\frac{1}{2}\sigma^2S_{t-}^2
 \frac{\partial^2V}{\partial S^2}\\
 &+(r_t-q_t+\eta p_t)S_{t-}
 \frac{\partial V}{\partial S}\\
@@ -109,24 +109,19 @@ $$
 ### Double-Obstacle Pricing Conditions
 
 In the region where the lower and upper obstacles differ, the pricing conditions are given by the double-obstacle problem:
+
 $$
-\boxed{
-\begin{cases}
-\mathcal F_t[V]=0,
-& L(S_t)<V(S_t,t)<U(S_t),\\[4pt]
-\mathcal F_t[V]\leq0,
-& V(S_t,t)=L(S_t)<U(S_t),\\[4pt]
-\mathcal F_t[V]\geq0,
-& L(S_t)<V(S_t,t)=U(S_t).
+\begin{cases} 
+\mathcal F_t[V] = 0,　& L(S_t) \lt V(S_t,t) \lt U(S_t),\\\\ 
+\mathcal F_t[V] \leq 0,　& V(S_t,t) = L(S_t) \lt U(S_t),\\\\
+\mathcal F_t[V]  \geq 0,　& L(S_t) \lt V(S_t,t) = U(S_t).
 \end{cases}
-}
 $$
 
 When the two obstacles coincide, the bond price is constrained to their common value:
+
 $$
-\boxed{
 V(S_t,t)=L(S_t)=U(S_t).
-}
 $$
 
 ### Numerical Solution
